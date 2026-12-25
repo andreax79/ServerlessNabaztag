@@ -87,13 +87,23 @@ fun _arp_subnet ip=
     _arp_subnet_ip ip 3;;
 
 /**
+ * Find the mac address of an ip in the ARP table
+ * listswitchstr can't be used here: it stops comparing at the first zero byte,
+ * so all the 192.168.0.x addresses would match
+ */
+fun _arp_lookup l ip=
+    if l!=nil then let hd l->[i mac] in
+        if !vstrcmp i 0 ip 0 4 then mac
+        else _arp_lookup tl l ip;;
+
+/**
  * ARP request
  * ip: target ip
  * cb: callback function called with the found mac address as parameter
  */
 fun arp_req ip cb=
     let (if _arp_subnet ip then ip else netgateway) /* 0 1 */ -> ip in
-    let listswitchstr arp_table ip -> mac in
+    let _arp_lookup arp_table ip -> mac in
     if mac!=nil then call cb [mac]
     else
     (
